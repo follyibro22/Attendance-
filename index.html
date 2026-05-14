@@ -1,0 +1,773 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>UIL/JUP 2025 – Attendance System (Static Code)</title>
+  <style>
+    * { margin: 0; padding: 0; box-sizing: border-box; }
+    body {
+      font-family: 'Segoe UI', 'Arial Black', system-ui, sans-serif;
+      background: linear-gradient(135deg, #1e1b4b 0%, #312e81 50%, #4338ca 100%);
+      min-height: 100vh;
+      color: #1e293b;
+      padding: 20px 15px;
+    }
+    .container {
+      max-width: 1400px;
+      margin: 0 auto;
+      background: rgba(255,255,255,0.95);
+      border-radius: 24px;
+      padding: 30px 20px;
+      box-shadow: 0 30px 60px rgba(0,0,0,0.5), inset 0 0 0 4px #fbbf24;
+      border: 4px solid #facc15;
+    }
+    h1 {
+      font-size: clamp(2rem, 5vw, 2.8rem);
+      font-weight: 900;
+      text-align: center;
+      background: linear-gradient(to right, #b45309, #92400e);
+      -webkit-background-clip: text;
+      -webkit-text-fill-color: transparent;
+      margin-bottom: 8px;
+    }
+    .subtitle { text-align: center; font-weight: 700; color: #334155; margin-bottom: 20px; font-size: 1.2rem; }
+
+    /* Sticky top bar */
+    .top-sticky {
+      position: sticky;
+      top: 10px;
+      z-index: 100;
+      background: rgba(255,255,255,0.9);
+      backdrop-filter: blur(10px);
+      border-radius: 20px;
+      padding: 15px 20px;
+      margin-bottom: 20px;
+      border: 2px solid #facc15;
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 15px;
+      box-shadow: 0 6px 12px rgba(0,0,0,0.3);
+    }
+    .search-box { flex: 1 1 250px; min-width: 200px; }
+    .search-box input {
+      width: 100%; padding: 14px 20px; font-size: 1.1rem; font-weight: 700;
+      border: 3px solid #cbd5e1; border-radius: 40px; box-shadow: 0 4px 8px rgba(0,0,0,0.1); outline: none;
+    }
+    .search-box input:focus { border-color: #f97316; }
+    .admin-area { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; }
+    .admin-btn {
+      background: #1e293b; color: #facc15; border: none; padding: 12px 20px;
+      font-weight: 800; border-radius: 30px; cursor: pointer; letter-spacing: 1px;
+      box-shadow: 0 4px 0 #0f172a;
+    }
+    .admin-btn:active { transform: translateY(2px); box-shadow: 0 2px 0 #0f172a; }
+    .admin-panel {
+      display: none; flex-direction: column; gap: 10px; background: #fef9c3;
+      border: 2px solid #facc15; border-radius: 16px; padding: 15px;
+      max-width: 320px; box-shadow: 0 6px 12px rgba(0,0,0,0.2);
+    }
+    .admin-panel.active { display: flex; }
+    .admin-panel input { padding: 10px; border: 2px solid #cbd5e1; border-radius: 10px; font-weight: 600; }
+    .admin-actions { display: flex; gap: 10px; flex-wrap: wrap; }
+    .admin-action-btn {
+      padding: 10px 15px; font-weight: 800; border: none; border-radius: 20px;
+      cursor: pointer; letter-spacing: 0.5px; color: white; background: #f97316;
+      box-shadow: 0 4px 0 #c2410c;
+    }
+    .admin-action-btn.reset-code { background: #eab308; color: #1e293b; }
+    .admin-action-btn.clear-attendance { background: #ef4444; }
+    .admin-action-btn.export-csv { background: #10b981; }
+    .admin-action-btn:active { transform: translateY(2px); box-shadow: 0 2px 0 #c2410c; }
+    .admin-status { font-weight: 600; font-size: 0.9rem; }
+
+    /* Code section */
+    .code-section {
+      background: #fef9c3; border: 3px solid #facc15; border-radius: 20px;
+      padding: 16px 20px; margin: 0 auto 20px; max-width: 600px; text-align: center;
+      box-shadow: 0 6px 12px rgba(0,0,0,0.2);
+    }
+    .code-label { font-weight: 800; font-size: 1.1rem; color: #78350f; }
+    .code-display {
+      display: inline-block; font-size: 2.5rem; font-weight: 900; font-family: 'Courier New', monospace;
+      background: #1e293b; color: #facc15; padding: 8px 24px; border-radius: 12px;
+      letter-spacing: 4px; margin: 10px 0; box-shadow: 0 4px 0 #0f172a;
+    }
+    .code-input-group {
+      display: flex; justify-content: center; align-items: center; gap: 10px; flex-wrap: wrap;
+    }
+    .code-input {
+      padding: 12px 16px; font-size: 1.2rem; font-weight: 700; border: 3px solid #cbd5e1;
+      border-radius: 12px; text-transform: uppercase; width: 180px; text-align: center; letter-spacing: 2px;
+    }
+    .verify-btn {
+      padding: 12px 24px; font-weight: 800; font-size: 1rem; border: none; border-radius: 40px;
+      cursor: pointer; letter-spacing: 1px; text-transform: uppercase; box-shadow: 0 4px 0 #1e293b;
+      background: #10b981; color: white;
+    }
+    .verify-btn:active { transform: translateY(2px); box-shadow: 0 2px 0 #1e293b; }
+    .code-status { margin-top: 8px; font-weight: 600; }
+    .batch-info { margin-top: 6px; font-weight: 700; color: #78350f; }
+
+    /* Table & Cards */
+    .table-wrapper { overflow-x: auto; border-radius: 16px; border: 4px solid #1e293b; display: block; }
+    .table-desktop { display: table; }
+    @media (max-width: 850px) { .table-desktop { display: none !important; } }
+    table { width: 100%; border-collapse: collapse; min-width: 900px; }
+    th {
+      background: linear-gradient(180deg, #1e293b 0%, #0f172a 100%);
+      color: #facc15; padding: 18px 14px; text-align: left; font-weight: 900;
+      text-transform: uppercase; letter-spacing: 1.5px; border-bottom: 4px solid #f97316;
+      position: sticky; top: 0;
+    }
+    td { padding: 14px 12px; border-bottom: 2px solid #e2e8f0; font-weight: 700; vertical-align: middle; }
+    tr:nth-child(odd) td { background: #fefce8; }
+    tr:nth-child(even) td { background: #f0f9ff; }
+    tr:hover td { background: #fde68a !important; }
+    .btn {
+      padding: 10px 18px; border: none; border-radius: 40px; font-weight: 900;
+      font-size: 0.8rem; cursor: pointer; letter-spacing: 0.5px; text-transform: uppercase;
+      box-shadow: 0 5px 0 #1e293b; margin: 4px 4px; border: 2px solid white; color: white;
+      transition: 0.08s;
+    }
+    .btn:active { transform: translateY(3px); box-shadow: 0 3px 0 #1e293b; }
+    .sign-in-btn { background: linear-gradient(180deg, #10b981 0%, #047857 100%); }
+    .sign-out-btn { background: linear-gradient(180deg, #ef4444 0%, #b91c1c 100%); }
+    .btn:disabled { opacity: 0.4; cursor: not-allowed; transform: none; box-shadow: none; filter: grayscale(0.3); }
+    .time-display {
+      font-family: 'Courier New', monospace; font-weight: 800; background: #f1f5f9;
+      padding: 8px 12px; border-radius: 10px; display: inline-block; min-width: 80px;
+      text-align: center; box-shadow: inset 0 2px 5px rgba(0,0,0,0.1); border: 2px solid #cbd5e1;
+    }
+    .signed-in td { background: #d1fae5 !important; border-left: 6px solid #10b981; border-right: 3px solid #10b981; }
+    .signed-out td { background: #fee2e2 !important; border-left: 6px solid #ef4444; border-right: 3px solid #ef4444; }
+
+    /* Cards (mobile) */
+    .cards-container { display: none; flex-direction: column; gap: 16px; }
+    @media (max-width: 850px) { .cards-container { display: flex !important; } }
+    .student-card {
+      background: white; border: 3px solid #1e293b; border-radius: 16px; padding: 16px;
+      box-shadow: 0 6px 12px rgba(0,0,0,0.2); display: flex; flex-direction: column; gap: 10px;
+    }
+    .card-header { display: flex; justify-content: space-between; align-items: center; }
+    .card-number {
+      background: #f97316; color: white; width: 38px; height: 38px;
+      border-radius: 50%; display: flex; align-items: center; justify-content: center;
+      font-weight: 900; font-size: 1.2rem;
+    }
+    .card-name { font-weight: 900; font-size: 1.3rem; flex: 1; margin-left: 10px; word-break: break-word; }
+    .card-matric {
+      font-family: 'Courier New', monospace; font-weight: 700; background: #f1f5f9;
+      padding: 6px 10px; border-radius: 8px; font-size: 0.9rem; text-align: center;
+    }
+    .card-times { display: flex; justify-content: space-between; align-items: center; gap: 10px; }
+    .card-time-box {
+      background: #f8fafc; border: 2px solid #cbd5e1; border-radius: 10px;
+      padding: 8px; flex: 1; text-align: center; font-weight: 800;
+    }
+    .card-actions { display: flex; gap: 10px; justify-content: center; }
+    .card-actions .btn { font-size: 0.9rem; padding: 12px 22px; margin: 0; }
+  </style>
+</head>
+<body>
+<div class="container">
+  <h1>📌 UIL/JUP 2025 Attendance</h1>
+  <p class="subtitle">✨ 10‑person static code – Admin only resets ✨</p>
+
+  <!-- Sticky top bar -->
+  <div class="top-sticky">
+    <div class="search-box">
+      <input type="text" id="searchInput" placeholder="🔍 Search by name..." autocomplete="off">
+    </div>
+    <div class="admin-area">
+      <button class="admin-btn" id="toggleAdminBtn">👑 Admin</button>
+      <div class="admin-panel" id="adminPanel">
+        <input type="password" id="adminPassword" placeholder="Admin password">
+        <div class="admin-actions">
+          <button class="admin-action-btn reset-code" id="adminResetCodeBtn">🔄 New Code</button>
+          <button class="admin-action-btn clear-attendance" id="adminClearAllBtn">🗑 Clear All</button>
+          <button class="admin-action-btn export-csv" id="adminExportCSV">📥 Export CSV</button>
+        </div>
+        <div class="admin-status" id="adminStatus"></div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Code verification -->
+  <div class="code-section">
+    <div class="code-label">TODAY'S CODE (10 uses)</div>
+    <div class="code-display" id="dailyCodeDisplay">A1B2C3</div>
+    <div class="code-input-group">
+      <input type="text" class="code-input" id="codeInput" placeholder="ENTER CODE" maxlength="6" autocomplete="off">
+      <button class="verify-btn" id="verifyCodeBtn">✔ Verify Code</button>
+    </div>
+    <div class="code-status" id="codeStatus"></div>
+    <div class="batch-info" id="batchInfo"></div>
+  </div>
+
+  <!-- Desktop table -->
+  <div class="table-wrapper table-desktop">
+    <table id="attendanceTable">
+      <thead>
+        <tr><th>#</th><th>Full Name</th><th>Matric Number</th><th>Time In</th><th>Action</th><th>Time Out</th></tr>
+      </thead>
+      <tbody></tbody>
+    </table>
+  </div>
+
+  <!-- Mobile cards -->
+  <div class="cards-container" id="cardsContainer"></div>
+</div>
+
+<script>
+  (function() {
+    // ==================== CONFIGURATION ====================
+    const ADMIN_PASSWORD = "admin123";      // change this
+    const MAX_SIGNINS = 10;                // static code works for 10 sign‑ins
+
+    // ==================== STUDENT DATA (duplicates removed) ====================
+    const rawStudents = [
+      { no:1, name:"Muhammad Haruna Ibrahim", matric:"UIL/JUP/2025/00316" },
+      { no:2, name:"Babalola Elizabeth Oluwafunke", matric:"UIL/JUP/2025/00640" },
+      { no:3, name:"Shuaib-Babata Ibrahim Folorunsho", matric:"UIL/JUP/2025/00313" },
+      { no:4, name:"Olaniyan Hawwa Oyindamola", matric:"UIL/JUP/2025/00122" },
+      { no:5, name:"Najimudeen Ubaydullahi", matric:"UIL/JUP/2025/00068" },
+      { no:6, name:"Abdulrahman Taofeeqah Oyinkansola", matric:"UIL/JUP/2025/00363" },
+      { no:7, name:"Sulaimon Adam Bolaji", matric:"/JUP/2025/00378" },
+      { no:8, name:"Farinloye Temitope", matric:"UIL/JUP/2025/0071" },
+      { no:9, name:"Tobin Ibitoru Beatrice", matric:"UIL/JUP/00311" },
+      { no:10, name:"Abdulwahab Rihanah Modupe", matric:"UIL/JUP/2025/00115" },
+      { no:11, name:"Idris Ishadyah Jman", matric:"UIL/JUP/2025/00090" },
+      { no:12, name:"Ayodele John Oluwaseyi", matric:"UIL/JUP/2025/00740" },
+      { no:13, name:"Oludayo Susannah Oluwafunmilayo", matric:"UIL/JUP/2025/00022" },
+      { no:14, name:"Aboyeji Cecilia Oluwatofunmilayo", matric:"UIL/JUP/2025/00273" },
+      { no:15, name:"Zulu Gambari Ibrahim", matric:"UIL/JUP/2025/00533" },
+      { no:16, name:"Mohammed Ibrahim Khalid", matric:"UIL/JUP/2025/00060" },
+      { no:17, name:"David Ajiboye Oluwapelumi", matric:"UIL/JUP/2025/00037" },
+      { no:18, name:"Fasuru Inumidun Precious", matric:"UIL/JUP/2025/00148" },
+      { no:19, name:"Olapojoye Iqmat Omolade", matric:"UIL/JUP/2025/00033" },
+      { no:20, name:"Amusan Rodiyyah Ayomide", matric:"UIL/JUP/2025/00140" },
+      { no:21, name:"Mabayoje Sekeenah Ololade", matric:"UIL/JUP/2025/00123" },
+      { no:22, name:"Shiru Azimullah", matric:"UIL/JUP/2025/00495" },
+      { no:23, name:"Ikumapayi Isaac Oluwatobi", matric:"UIL/JUP/2025/00671" },
+      { no:24, name:"Adebayo Ramotalahi Adefunke", matric:"UIL/JUP/2025/00696" },
+      { no:25, name:"Abubakar Abdulmuizz", matric:"UIL/JUP/2025/00992" },
+      { no:26, name:"Yahaya Abdulqudus Gobir", matric:"UIL/JUP/2025/00401" },
+      { no:27, name:"Jonah Tioluwanimi David", matric:"UIL/JUP/2025/00710" },
+      { no:28, name:"Makinde Marvelous Damilola", matric:"UIL/JUP/2025/00668" },
+      { no:29, name:"Olusola Elizabeth Ayomide", matric:"UIL/JUP/2025/00154" },
+      { no:30, name:"Abdulhakeem Zaynab Adeola", matric:"UIL/JUP/2025/00542" },
+      { no:31, name:"Taiwo Usman Abayomi", matric:"UIL/JUP/2025/00487" },
+      { no:32, name:"Issa Abubakar Opeyemi", matric:"UIL/JUP/2025/00355" },
+      { no:33, name:"Oluyide Yetunde Marvelous", matric:"UIL/JUP/2025/00672" },
+      { no:34, name:"Adebanji Victoria Oluwafunke", matric:"UIL/JUP/2025/00628" },
+      { no:35, name:"Akanni Halimot Omotlani", matric:"UIL/JUP/2025/00533" },
+      { no:36, name:"Idris Khadijah Iman", matric:"UIL/JUP/2025/00090" },
+      { no:37, name:"Obi Greatness", matric:"UIL/JUP/2025/00111" },
+      { no:38, name:"Gads Aliyah Suleiman", matric:"UIL/JUP/2025/00243" },
+      { no:39, name:"Ogundimu Mariam Oreoluwa", matric:"UIL/JUP/2025/00518" },
+      { no:40, name:"Olawuni Anthony", matric:"UIL/JUP/2025/00051" },
+      { no:41, name:"Ibiyemi Olamide", matric:"UIL/JUP/2025/00331" },
+      { no:42, name:"Solui Habeeb Bello", matric:"UIL/JUP/2025/00450" },
+      { no:43, name:"Ayilara Precious", matric:"UIL/JUP/2025/00153" },
+      { no:44, name:"Joshua Olutunde", matric:"UIL/JUP2025/00171" },
+      { no:45, name:"Bolarinwa Faith", matric:"UIL/JUP/2025/00320" },
+      { no:46, name:"Usman Aisha", matric:"UIL/JUP/2025/00043" },
+      { no:47, name:"Ibraheem Tawakalit Kehinde", matric:"UIL/JUP/2025/00384" },
+      { no:48, name:"Afolabi Misturah Eniola", matric:"UIL/JUP/2025/00699" },
+      { no:49, name:"Alamu Aishatu Aduke", matric:"UIL/JUP/2025/00798" },
+      { no:50, name:"Makinde Oluwadamilola Ayooluwa", matric:"UIL/JUP/2025/00784" },
+      { no:51, name:"Folorunsho Ibrahim", matric:"UIL/JUP/2025/00616" },
+      { no:52, name:"Olutunji Lawal Firdaus Marvelous", matric:"UIL/JUP/2025/00734" },
+      { no:53, name:"Lamidi Omotola Ruqoyat", matric:"UIL/JUP/2025/00876" },
+      { no:54, name:"Hassan Aishat Opeyemi", matric:"UIL/JUP/2025/00472" },
+      { no:55, name:"Mas'ud Ramlah Olaoye", matric:"UIL/JUP/2025/540" },
+      { no:56, name:"Olawale Faridat", matric:"UIL/JUP/2025/00643" },
+      { no:57, name:"Oyedokun Omotoso Adesina", matric:"UIL/JUP/2025/00445" },
+      { no:58, name:"Lawal Abdul Qowiyu Olalekan", matric:"UIL/JUP/2025/00962" },
+      { no:59, name:"Mahmud Lawal Olawale", matric:"UIL/JUP/2025/00327" },
+      { no:60, name:"Aishat Umar Iss", matric:"UIL/JUP/2025/00613" },
+      { no:61, name:"Adekunle Christiana Oluwatomilola", matric:"UIL/JUP/2025/00536" },
+      { no:62, name:"Abdulsalam Abdulrazaq Olamide", matric:"UIL/JUP/2025/00465" },
+      { no:63, name:"Akinyooye Noelle Adeyinka", matric:"UIL/JUP/2025/00423" },
+      { no:64, name:"Alabi Ummul-kulthum Moyosore", matric:"UIL/JUP/2025/00476" },
+      { no:65, name:"Ogundele Elundayo Andrew", matric:"UIL/JUP/2025/00537" },
+      { no:66, name:"Akanji Mus'ab Atomide", matric:"UIL/JUP/2025/00664" },
+      { no:67, name:"Olanrewaju Taiwo Oyinkansola", matric:"UIL/JUP/2025/00206" },
+      { no:68, name:"Olaoye Ibrahim Okikiola", matric:"UIL/JUP/2025/00228" },
+      { no:69, name:"Daniel Toluwalase Jemima", matric:"UIL/JUP/2025/00391" },
+      { no:70, name:"Owolabi-Adebona Abdulquadri Owolabi", matric:"UIL/JUP/2025/00100" },
+      { no:71, name:"Akinbami Hameenah Oluwanifemi", matric:"UIL/JUP/2025/00608" },
+      { no:72, name:"Yusuf Abdulraheem Ishola", matric:"UIL/JUP/2025/00716" },
+      { no:73, name:"Muhammed Aneefat Wuraola", matric:"UIL/JUP/2025/00549" },
+      { no:74, name:"Adetunji Fareed Adeola", matric:"UIL/JUP/2025/00023" },
+      { no:75, name:"Bamigboye Abigael Oyeladun", matric:"UIL/JUP/2025/00529" },
+      { no:76, name:"Saadudeen Yahyah Ayomikun", matric:"UIL/JUP/2025/00754" },
+      { no:77, name:"Akewu Suliyah Motunrayo", matric:"UIL/JUP/2025/00241" },
+      { no:78, name:"Oladunjoye Oyinkansola Onyinyechi", matric:"UIL/JUP/2025/00637" },
+      { no:79, name:"Soliu Habeeb Bello", matric:"UIL/JUP/2025/00450" },
+      { no:80, name:"Jacob Foluwasayo Judith", matric:"UIL/JUP/2025/00379" },
+      { no:81, name:"Awoniyi Adebola Mary", matric:"UIL/JUP/2025/00367" },
+      { no:82, name:"Abdullahi Ayomide Abdullahi", matric:"UIL/JUP/2025/00452" },
+      { no:83, name:"Bello Ayokunmi Samuel", matric:"UIL/JUP/2025/00548aa" },
+      { no:84, name:"Sulaimon Abimbola Suliyat", matric:"UIL/JUP/2025/00528" },
+      { no:85, name:"Zubair Humaida Olamide", matric:"UIL/JUP/2025/00406" },
+      { no:86, name:"Olowookere Raheemah Oluwajomiloju", matric:"UIL/JUP/2025/00387" },
+      { no:87, name:"Abolusodun Malik Olamide", matric:"UIL/JUP/2025/00816" },
+      { no:88, name:"Akinfenwa Oluwatimileyin Boluwatife", matric:"UIL/JUP/2025/00442" },
+      { no:89, name:"Olalekan Faosiyah Omowumi", matric:"UIL/JUP/2025/00631" },
+      { no:90, name:"Adebisi Umar Abdulwahid", matric:"UIL/JUP/2025/00886" },
+      { no:91, name:"Khadijat Ishola", matric:"UIL/JUP/2025/00271" },
+      { no:92, name:"Ajiboye Adeola Esther", matric:"UIL/JUP/2025/00338" },
+      { no:93, name:"Olutayo Boluwatife Marvellous", matric:"UIL/JUP/2025/00630" },
+      { no:94, name:"Ezeugaenyi Ijeoma Somtochukwu", matric:"UIL/JUP/2025/00788" },
+      { no:95, name:"Mustapha Mujidat Omotayo", matric:"UIL/JUP/2025/00702" },
+      { no:96, name:"Salami Quawiyyah Olamide", matric:"UIL/JUP/2025/00595" },
+      { no:97, name:"Yusuf Fathia Omowunmi", matric:"UIL/JUP/2025/00246" },
+      { no:98, name:"Ayodele Favour Oluwadarasimi", matric:"00556" },
+      { no:99, name:"Ibiwoye Oluwanifemi Oluwapelumi", matric:"00792" },
+      { no:100, name:"Iromini Mary Nkechinyere", matric:"UIL/JUP/2025/00606" },
+      { no:101, name:"Olajeju Pearl", matric:"UIL/JUP/2025/00298" },
+      { no:102, name:"Ibe Chisom", matric:"UIL/JUP/2025/01128" },
+      { no:103, name:"Oyewumi Hikmat Olayinka", matric:"UIL/JUP/2025/00002" },
+      { no:104, name:"Giwa Kareemat Ajoke", matric:"UIL/JUP/2025/00259" },
+      { no:105, name:"Ademola Sururoh Akorede", matric:"UIL/JPL/2025/00824" },
+      { no:106, name:"Alabi Oluwashemilore Iremide", matric:"UIL/JUP/2025/00573" },
+      { no:107, name:"Lawal Islamiyat Omotose", matric:"UIL/JUP/2025/01042" },
+      { no:108, name:"Moses Israel Obafemi", matric:"UIL/JUP/2025/01050" },
+      { no:109, name:"Adewumi Marvelous Adedoyin", matric:"UIL/JUP/2025/00584" },
+      { no:110, name:"Adeniran Samuel Adedamola", matric:"UIL/JUB/2025/00684" },
+      { no:111, name:"Aiyegusi Fathia Olankawura", matric:"UIL/JUP/2025/00614" },
+      { no:112, name:"Adediran Rhoda Temiloluwa", matric:"UIL/JUP/2025/01284" },
+      { no:113, name:"Adumadehin Motunrayo Kadijat", matric:"UIL/JUP/2025/00686" },
+      { no:114, name:"Abdulrazak Aishat Ajoke", matric:"UIL/JUP/2025/00388" },
+      { no:115, name:"Abdulrazaq Asma'u Eniola", matric:"UIL/JUP/2025/01056" },
+      { no:116, name:"Maryam Yusuf Titilayo", matric:"UIL/2025/00611" },
+      { no:117, name:"Olasunkanmi Fathia Oyindamola", matric:"UIL/JUP/2025/00662" },
+      { no:118, name:"Olarenwaju Deborah Eniola", matric:"UIL/JUP/2025/01238" },
+      { no:119, name:"Abdulrasheed Abisola Aminat", matric:"UIL/JUP/2025/01134" },
+      { no:120, name:"Olalere Sekinat Eniola", matric:"UIL/JUP/2025/01058" },
+      { no:121, name:"Abidoye Aliyah Onaopemipo", matric:"UIL/JUP/2025/01188" },
+      { no:122, name:"Anjorin Olorunfemi Sunday", matric:"UIL/JUP/2025/00052" },
+      { no:123, name:"Abdulsalam Abdulhameed Akolade", matric:"UIL/JUP/2025/00976" },
+      { no:124, name:"Iyiola Timilehin Muhaimin", matric:"UIL/JUP/2025/00612" },
+      { no:125, name:"Abdulrasheed Mujeeb Eniola", matric:"UIL/JUP/2025/00890" },
+      { no:126, name:"Ajala Mercy Adeola", matric:"UIL/JUP/2025/00119" },
+      { no:127, name:"Banire Uthman Folorunsho", matric:"UIL/JUP/2025/00705" },
+      { no:128, name:"Oluwarotimi Oluwanifemi Heritage", matric:"UIL/JUP/2025/01028" },
+      { no:129, name:"Adeoye Mubaraq Olayinka", matric:"UIL/JUP/2025/00826" },
+      { no:130, name:"Adeniyi Oluwatumininu Deborah", matric:"UIL/JUP2025/00340" },
+      { no:131, name:"Lawal Mustapha Adeyemi", matric:"UIL/JUP/2025/00496" },
+      { no:132, name:"Lawal Abdulazeem Oluwaseyi", matric:"UIL/JUP/2025/01004" },
+      { no:133, name:"Iyanda Goodness Semilore", matric:"UIL/JUP/2025/00474" },
+      { no:134, name:"Ayodele Dolapo Deborah", matric:"UIL/JUP/2025/00256" },
+      { no:135, name:"Amoo Nathaniel Oluwasegun", matric:"UIL/JUP/2025/00942" },
+      { no:136, name:"Kolawole Musa Olasunkanmi", matric:"UIL/JUP/2025/00956" },
+      { no:137, name:"Awoniyi David Nifemi", matric:"UIL/JUP/2025/00220" },
+      { no:138, name:"Ayelabola Amidat Omowumi", matric:"UIL/JUP/2025/00217" },
+      { no:139, name:"Abdulkareem Muminah Omodolapo", matric:"UIL/JUP/2025/00615" },
+      { no:140, name:"Olawale Damilola Bolatito", matric:"UIL/JUP/2025/00836" },
+      { no:141, name:"Muneerah Abimbola Sharafa", matric:"UIL/JUP/2025/00021" },
+      { no:142, name:"Egwuagu Chidinma Folakemi", matric:"UIL/JUP/2025/00557" },
+      { no:143, name:"Odugbayi Niniola Islameeyah", matric:"UIL/JUP/2025/00924" },
+      { no:144, name:"Atu Stephen Ighodalo", matric:"UIL/JUP/2025/00567" },
+      { no:145, name:"Ajetomobi Rachael", matric:"UIL/JUP/2025/00564" },
+      { no:146, name:"Raji Ibrahim Olasupo", matric:"UIL/JUP/2025/01248" },
+      { no:147, name:"Raheem Azeezat Tomilola Queen", matric:"UIL/JUP/2025/00380" },
+      { no:148, name:"Omodu Boluwatife Gabriel", matric:"UIL/JUP/2025/00688" },
+      { no:149, name:"Nneji Chukwuebuka Duke", matric:"UIL/JUP/2025/01164" },
+      { no:150, name:"Ate Oreoluwa Regina", matric:"UIL/JUPEB/2025/00359" },
+      { no:151, name:"Nwakpati Emmanuella Nnebuogor", matric:"UIL/JUP/2025/00428" },
+      { no:152, name:"Adebayo Soffiullah Adewale", matric:"UIL/JUP/2025/00738" },
+      { no:153, name:"Kadiri Damilola", matric:"UIL/JUP/2025/00539" },
+      { no:154, name:"Ishola Abdulsalam Rotimi", matric:"UIL/JUP/2025/00874" },
+      { no:155, name:"Ayedun Ifetayo Mary", matric:"UIL/JUP/2025/00998" },
+      { no:156, name:"Olamide Omolola Aliyah", matric:"UIL/JUP/2025/01046" },
+      { no:157, name:"Adeyeye Ilias Aremu", matric:"UIL/JUP/2025/00447" },
+      { no:158, name:"Rahmatullah Baba", matric:"UIL/JUP/2025/00439" },
+      { no:159, name:"Chukwudi Peace Onyinye", matric:"UIL/JUP/2025/00896" },
+      { no:160, name:"Hammed Modupelola Aminat", matric:"UIL/JUP/2025/01262" },
+      { no:161, name:"Orikeye Ridwan Opeyemi", matric:"UIL/JUP/2025/00659" },
+      { no:162, name:"Isaac Goodnews Ernest", matric:"UIL/JUP/2025/00087" },
+      { no:163, name:"Odeleye Opeyemi Esther", matric:"UIL/JUB/2025/00832" },
+      { no:164, name:"Adebayo Misturah Abolaji", matric:"UIL/JUP/2025/00964" },
+      { no:165, name:"Amoo Taiwo Folashade", matric:"UIL/JUP/2025/00808" },
+      { no:166, name:"Quadri Fatimah Adeola", matric:"UIL/JUP/2025/00302" },
+      { no:167, name:"Akanbi Abdulsamad Akorede", matric:"UIL/JUP/2025/00830" },
+      { no:168, name:"Samuel David Yisa", matric:"UIL/JUPEB/2025/00800" },
+      { no:169, name:"Kabir Basit Taiwo", matric:"UIL/JUP/2025/00291" },
+      { no:170, name:"Mustapha Abdullateef Oladipupo", matric:"UIL/JUP/2025/01148" },
+      { no:171, name:"Abdulraheem Damilola Sulaimon", matric:"UIL/JUP/2025/00035" },
+      { no:172, name:"Abdul Razaq Jamal Ishola", matric:"UIL/JUP/2025/01178" },
+      { no:173, name:"Adeyemi Aishat Eniola", matric:"UIL/JUP/2025/01038" },
+      { no:174, name:"Hussein Muhammad Muktar", matric:"UIL/JUP/2025/00624" },
+      { no:175, name:"Adaramola Marvellous Olamide", matric:"UIL/JUP/2025/00645" },
+      { no:176, name:"Alimi Abdulsalam Oluwatofunmi", matric:"UIL/JUP/2025/00461" },
+      { no:177, name:"Banjo Oluwatomisin Temiloluwa", matric:"UIL/JUP/2025/00571" },
+      { no:178, name:"Hameemat Adebayo", matric:"UIL/JUP/2025/00342" },
+      { no:179, name:"Raji Aisha Boluwatife", matric:"UIL/JUPEB/2025/00996" },
+      { no:180, name:"Adelani Mubashir Akorede", matric:"UIL/JUP/2025/00319" },
+      { no:181, name:"Ifebuche Lovelyn Egbuagu", matric:"UIL/JUP/2025/01098" },
+      { no:182, name:"Owolola Tomiwa Sofiat", matric:"UIL/JUP/2025/00892" },
+      { no:183, name:"Sylvester Excellence", matric:"UIL/JUP/00076" },
+      { no:184, name:"Dada Bukola Funmilayo", matric:"UIL/JUP/2025/01228" },
+      { no:185, name:"Issah Iqraam Ozovehe", matric:"UIL/JUP/2025/00694" },
+      { no:186, name:"Afolabi Elijah Timileyin", matric:"UIL/JUP/2026/00638" },
+      { no:187, name:"Oyesiji Gloria Ogooluwa", matric:"UIL/JUP/2025/01132" }
+    ];
+
+    // Remove duplicates (by name+matric)
+    const uniqueMap = new Map();
+    rawStudents.forEach(s => {
+      const key = s.name.trim().toLowerCase() + "||" + s.matric.trim().toLowerCase();
+      if (!uniqueMap.has(key)) uniqueMap.set(key, s);
+    });
+    const students = Array.from(uniqueMap.values());
+    students.forEach((s, idx) => s.no = idx + 1);
+
+    // ==================== STORAGE KEYS ====================
+    const STORAGE_CODE = "att_static_code";
+    const STORAGE_COUNT = "att_static_count";
+    const STORAGE_ATTENDANCE = "att_static_records";   // array of signed-in records
+
+    // ==================== DOM ELEMENTS ====================
+    const tbody = document.querySelector("#attendanceTable tbody");
+    const cardsContainer = document.getElementById("cardsContainer");
+    const dailyCodeDisplay = document.getElementById("dailyCodeDisplay");
+    const codeInput = document.getElementById("codeInput");
+    const verifyBtn = document.getElementById("verifyCodeBtn");
+    const codeStatus = document.getElementById("codeStatus");
+    const batchInfo = document.getElementById("batchInfo");
+    const searchInput = document.getElementById("searchInput");
+    const toggleAdminBtn = document.getElementById("toggleAdminBtn");
+    const adminPanel = document.getElementById("adminPanel");
+    const adminPassword = document.getElementById("adminPassword");
+    const adminResetCodeBtn = document.getElementById("adminResetCodeBtn");
+    const adminClearAllBtn = document.getElementById("adminClearAllBtn");
+    const adminExportCSV = document.getElementById("adminExportCSV");
+    const adminStatus = document.getElementById("adminStatus");
+
+    // ==================== STATE ====================
+    let currentCode = localStorage.getItem(STORAGE_CODE) || generateRandomCode();
+    let signInCount = parseInt(localStorage.getItem(STORAGE_COUNT)) || 0;
+    let attendanceRecords = JSON.parse(localStorage.getItem(STORAGE_ATTENDANCE)) || [];  // array of {name, matric, timeIn, timeOut}
+    let codeVerified = false;
+    let currentStudentSigningIn = null;   // track the specific student signing in (to prevent one button disabling all)
+
+    // Save initial if missing
+    if (!localStorage.getItem(STORAGE_CODE)) localStorage.setItem(STORAGE_CODE, currentCode);
+    if (!localStorage.getItem(STORAGE_COUNT)) localStorage.setItem(STORAGE_COUNT, signInCount);
+    if (!localStorage.getItem(STORAGE_ATTENDANCE)) localStorage.setItem(STORAGE_ATTENDANCE, JSON.stringify(attendanceRecords));
+
+    function generateRandomCode() {
+      const chars = "ABCDEFGHJKLMNPQRSTUVWXYZ23456789";
+      let code = "";
+      for (let i = 0; i < 6; i++) code += chars[Math.floor(Math.random() * chars.length)];
+      return code;
+    }
+
+    function updateBatchDisplay() {
+      const remaining = MAX_SIGNINS - signInCount;
+      if (signInCount >= MAX_SIGNINS) {
+        batchInfo.innerHTML = `<span style="color:#b91c1c;">⛔ Batch limit reached. Contact admin for a new code.</span>`;
+        // Disable all sign-in buttons that are not yet signed in
+        document.querySelectorAll(".sign-in-btn").forEach(btn => {
+          const row = btn.closest("tr");
+          const card = btn.closest(".student-card");
+          const alreadySigned = (row && row.classList.contains("signed-in")) || (card && card.classList.contains("signed-in"));
+          if (!alreadySigned) btn.disabled = true;
+        });
+      } else {
+        batchInfo.textContent = `📋 ${signInCount}/${MAX_SIGNINS} sign‑ins used – ${remaining} left.`;
+      }
+    }
+
+    function saveState() {
+      localStorage.setItem(STORAGE_CODE, currentCode);
+      localStorage.setItem(STORAGE_COUNT, signInCount);
+      localStorage.setItem(STORAGE_ATTENDANCE, JSON.stringify(attendanceRecords));
+    }
+
+    // Admin action: reset code and counter
+    function adminResetCode() {
+      currentCode = generateRandomCode();
+      signInCount = 0;
+      saveState();
+      dailyCodeDisplay.textContent = currentCode;
+      codeInput.value = "";
+      codeVerified = false;
+      codeStatus.textContent = "";
+      updateBatchDisplay();
+      // Re-enable sign-in buttons for those not signed in (but none are signed in because we're clearing? Wait, we're not clearing attendance records, just resetting the code.
+      // Students who already signed in will remain signed in. Their sign-in buttons are already disabled.
+      // For those who haven't signed in, we need to enable the sign-in button IF the code is verified later.
+      // However, after admin reset, code is unverified. So all sign-in buttons remain disabled until new code is verified.
+      document.querySelectorAll(".sign-in-btn").forEach(btn => {
+        const row = btn.closest("tr");
+        const card = btn.closest(".student-card");
+        const alreadySigned = (row && row.classList.contains("signed-in")) || (card && card.classList.contains("signed-in"));
+        if (!alreadySigned) btn.disabled = true;  // disabled until code verified
+      });
+    }
+
+    // ==================== BUILD TABLE & CARDS ====================
+    students.forEach(s => {
+      // Table row
+      const row = document.createElement("tr");
+      row.id = `row-${s.no}`;
+      row.innerHTML = `
+        <td>${s.no}</td>
+        <td>${s.name}</td>
+        <td style="font-family:'Courier New',monospace;font-weight:700;">${s.matric}</td>
+        <td class="time-in-cell"><span class="time-display">—</span></td>
+        <td>
+          <button class="btn sign-in-btn" disabled>Sign In</button>
+          <button class="btn sign-out-btn" disabled>Sign Out</button>
+        </td>
+        <td class="time-out-cell"><span class="time-display">—</span></td>
+      `;
+      tbody.appendChild(row);
+
+      // Card
+      const card = document.createElement("div");
+      card.className = "student-card";
+      card.id = `card-${s.no}`;
+      card.innerHTML = `
+        <div class="card-header">
+          <span class="card-number">${s.no}</span>
+          <span class="card-name">${s.name}</span>
+        </div>
+        <div class="card-matric">${s.matric}</div>
+        <div class="card-times">
+          <div class="card-time-box"><strong>IN</strong><br><span class="time-in-cell"><span class="time-display">—</span></span></div>
+          <div class="card-time-box"><strong>OUT</strong><br><span class="time-out-cell"><span class="time-display">—</span></span></div>
+        </div>
+        <div class="card-actions">
+          <button class="btn sign-in-btn" disabled>Sign In</button>
+          <button class="btn sign-out-btn" disabled>Sign Out</button>
+        </div>
+      `;
+      cardsContainer.appendChild(card);
+
+      // Restore previous sign-in state from saved records
+      const existingRecord = attendanceRecords.find(r => r.name === s.name && r.matric === s.matric);
+      const signInBtns = [row.querySelector(".sign-in-btn"), card.querySelector(".sign-in-btn")];
+      const signOutBtns = [row.querySelector(".sign-out-btn"), card.querySelector(".sign-out-btn")];
+      const inCells = [row.querySelector(".time-in-cell"), card.querySelector(".time-in-cell")];
+      const outCells = [row.querySelector(".time-out-cell"), card.querySelector(".time-out-cell")];
+
+      if (existingRecord) {
+        // Already signed in (and possibly signed out)
+        inCells.forEach(cell => cell.innerHTML = `<span class="time-display">${existingRecord.timeIn}</span>`);
+        signInBtns.forEach(b => b.disabled = true);
+        signOutBtns.forEach(b => b.disabled = existingRecord.timeOut ? true : false);
+        if (existingRecord.timeOut) {
+          outCells.forEach(cell => cell.innerHTML = `<span class="time-display">${existingRecord.timeOut}</span>`);
+          row.classList.add("signed-out");
+          card.classList.add("signed-out");
+        } else {
+          row.classList.add("signed-in");
+          card.classList.add("signed-in");
+          signOutBtns.forEach(b => b.disabled = false);
+        }
+      } else {
+        // Not signed in yet. Sign-in button will be enabled only after code verification and batch not full.
+      }
+
+      // Sign-in handler
+      signInBtns.forEach(btn => {
+        btn.addEventListener("click", () => {
+          if (!codeVerified) {
+            alert("⚠️ Enter the attendance code first.");
+            return;
+          }
+          if (signInCount >= MAX_SIGNINS) {
+            alert("⛔ Batch limit reached. Contact admin for a new code.");
+            return;
+          }
+          const now = new Date();
+          const timeStr = now.toLocaleTimeString('en-GB', { hour:'2-digit', minute:'2-digit', second:'2-digit' });
+          // Update both views
+          inCells.forEach(cell => cell.innerHTML = `<span class="time-display">${timeStr}</span>`);
+          signInBtns.forEach(b => b.disabled = true);
+          signOutBtns.forEach(b => b.disabled = false);
+          row.classList.add("signed-in");
+          card.classList.add("signed-in");
+
+          // Save record
+          attendanceRecords.push({
+            name: s.name,
+            matric: s.matric,
+            timeIn: timeStr,
+            timeOut: null
+          });
+          saveState();
+
+          signInCount++;
+          saveState();
+          updateBatchDisplay();
+        });
+      });
+
+      // Sign-out handler
+      signOutBtns.forEach(btn => {
+        btn.addEventListener("click", () => {
+          const now = new Date();
+          const timeStr = now.toLocaleTimeString('en-GB', { hour:'2-digit', minute:'2-digit', second:'2-digit' });
+          outCells.forEach(cell => cell.innerHTML = `<span class="time-display">${timeStr}</span>`);
+          signOutBtns.forEach(b => b.disabled = true);
+          signInBtns.forEach(b => b.disabled = true);
+          row.classList.add("signed-out");
+          row.classList.remove("signed-in");
+          card.classList.add("signed-out");
+          card.classList.remove("signed-in");
+
+          // Update record
+          const record = attendanceRecords.find(r => r.name === s.name && r.matric === s.matric);
+          if (record) {
+            record.timeOut = timeStr;
+            saveState();
+          }
+        });
+      });
+    });
+
+    // ==================== CODE VERIFICATION ====================
+    function verifyCode() {
+      const entered = codeInput.value.trim().toUpperCase();
+      if (entered === currentCode) {
+        codeVerified = true;
+        codeStatus.textContent = "✅ Code verified!";
+        codeStatus.style.color = "#047857";
+        // Enable sign-in buttons for students who haven't signed in yet, but only if batch not full
+        if (signInCount < MAX_SIGNINS) {
+          document.querySelectorAll(".sign-in-btn").forEach(btn => {
+            const row = btn.closest("tr");
+            const card = btn.closest(".student-card");
+            const alreadySigned = (row && row.classList.contains("signed-in")) || (card && card.classList.contains("signed-in"));
+            if (!alreadySigned) btn.disabled = false;
+          });
+        } else {
+          updateBatchDisplay();
+        }
+      } else {
+        alert("❌ Wrong code.");
+        codeStatus.textContent = "❌ Incorrect code.";
+        codeStatus.style.color = "#b91c1c";
+      }
+    }
+
+    verifyBtn.addEventListener("click", verifyCode);
+    codeInput.addEventListener("keypress", e => { if (e.key === "Enter") verifyCode(); });
+
+    // ==================== ADMIN PANEL ====================
+    toggleAdminBtn.addEventListener("click", () => {
+      adminPanel.classList.toggle("active");
+      adminStatus.textContent = "";
+    });
+
+    function checkAdminPassword() {
+      if (adminPassword.value === ADMIN_PASSWORD) {
+        adminStatus.textContent = "✅ Access granted.";
+        adminStatus.style.color = "#047857";
+        return true;
+      } else {
+        adminStatus.textContent = "❌ Wrong password.";
+        adminStatus.style.color = "#b91c1c";
+        return false;
+      }
+    }
+
+    adminResetCodeBtn.addEventListener("click", () => {
+      if (!checkAdminPassword()) return;
+      adminResetCode();
+      codeStatus.textContent = "🔄 Admin reset the code.";
+      codeStatus.style.color = "#b45309";
+      adminStatus.textContent = "✅ New code generated.";
+    });
+
+    adminClearAllBtn.addEventListener("click", () => {
+      if (!checkAdminPassword()) return;
+      if (confirm("Permanently delete ALL attendance records?")) {
+        // Clear stored records
+        attendanceRecords = [];
+        saveState();
+        // Reset UI for all students
+        document.querySelectorAll("tr").forEach(row => {
+          row.classList.remove("signed-in", "signed-out");
+          row.querySelector(".time-in-cell").innerHTML = '<span class="time-display">—</span>';
+          row.querySelector(".time-out-cell").innerHTML = '<span class="time-display">—</span>';
+          const signIn = row.querySelector(".sign-in-btn");
+          const signOut = row.querySelector(".sign-out-btn");
+          if (signIn) signIn.disabled = true;
+          if (signOut) signOut.disabled = true;
+        });
+        document.querySelectorAll(".student-card").forEach(card => {
+          card.classList.remove("signed-in", "signed-out");
+          card.querySelector(".time-in-cell").innerHTML = '<span class="time-display">—</span>';
+          card.querySelector(".time-out-cell").innerHTML = '<span class="time-display">—</span>';
+          const signIn = card.querySelector(".sign-in-btn");
+          const signOut = card.querySelector(".sign-out-btn");
+          if (signIn) signIn.disabled = true;
+          if (signOut) signOut.disabled = true;
+        });
+        // Reset batch counter
+        signInCount = 0;
+        saveState();
+        updateBatchDisplay();
+        adminStatus.textContent = "✅ All records cleared.";
+        searchInput.value = "";
+        searchInput.dispatchEvent(new Event("input"));
+      }
+    });
+
+    // Export CSV (only signed-in students)
+    adminExportCSV.addEventListener("click", () => {
+      if (!checkAdminPassword()) return;
+      if (attendanceRecords.length === 0) {
+        alert("No attendance records to export.");
+        return;
+      }
+      // Build CSV content
+      let csv = "Name,Matric Number,Time In,Time Out\n";
+      attendanceRecords.forEach(r => {
+        csv += `"${r.name}","${r.matric}","${r.timeIn}","${r.timeOut || "—"}"\n`;
+      });
+      // Create download link
+      const blob = new Blob([csv], { type: 'text/csv' });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement("a");
+      a.href = url;
+      a.download = `attendance_${new Date().toISOString().slice(0,10)}.csv`;
+      a.click();
+      URL.revokeObjectURL(url);
+      adminStatus.textContent = "✅ CSV exported.";
+    });
+
+    // ==================== SEARCH ====================
+    searchInput.addEventListener("input", () => {
+      const query = searchInput.value.trim().toLowerCase();
+      tbody.querySelectorAll("tr").forEach(row => {
+        const name = row.cells[1].textContent.toLowerCase();
+        row.style.display = (name.includes(query) || query === "") ? "" : "none";
+      });
+      cardsContainer.querySelectorAll(".student-card").forEach(card => {
+        const name = card.querySelector(".card-name").textContent.toLowerCase();
+        card.style.display = (name.includes(query) || query === "") ? "" : "none";
+      });
+    });
+
+    // ==================== INITIALISE ====================
+    dailyCodeDisplay.textContent = currentCode;
+    updateBatchDisplay();
+    codeInput.value = "";
+    codeVerified = false;
+    // Buttons disabled by default (will be enabled after code verification)
+
+  })();
+</script>
+</body>
+</html>
+
+
